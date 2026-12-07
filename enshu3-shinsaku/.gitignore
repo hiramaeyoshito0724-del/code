@@ -1,0 +1,7 @@
+# 動作確認用にコンパイルした実行ファイル (PDF 生成時に出力例を得るために使用)
+kai5/p[1-7]
+kai6/p[1-7]
+kai7/p[1-7]
+build/shinsaku.html
+build/*.js
+__pycache__/
