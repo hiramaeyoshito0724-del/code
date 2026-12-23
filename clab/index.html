@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>C言語 データ構造ラボ</title>
+<meta name="claude:search" content="C言語のデータ構造とアルゴリズムを1行ずつ追いかけて学ぶ学習アプリ。配列・スタック・キュー・連結リスト・探索・ソートの19レッスンを収録し、左にCのソース、右に図を並べて、現在実行中の行と変数の値、配列やスタックの中身の変化を一歩ずつ可視化する。入力データを自分で書き換えて再実行でき、各レッスンに理解度を確かめる練習問題が付く。アルゴリズム可視化ツール、ステップ実行デバッガ風の教材。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@500;700&family=Noto+Sans+JP:wght@400;500;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <span class="brand-mark" aria-hidden="true"></span>
+    <span class="brand-text">
+      <strong>C言語 データ構造ラボ</strong>
+      <small>1行ずつ動かして、形で覚える</small>
+    </span>
+  </div>
+  <div class="progress-box">
+    <div class="progress-label"><span id="progress-text">0 / 0</span> レッスン完了</div>
+    <div class="progress-track"><div class="progress-fill" id="progress-fill"></div></div>
+  </div>
+  <button class="ghost-btn" id="menu-btn" aria-expanded="false" aria-controls="sidebar">目次</button>
+</header>
+
+<div class="shell">
+  <nav class="sidebar" id="sidebar" aria-label="レッスン一覧"></nav>
+
+  <main class="main" id="main">
+    <article class="lesson" id="lesson"></article>
+  </main>
+</div>
+
+<script src="lessons.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
