@@ -408,9 +408,65 @@ table.ref td.mono { font-family: var(--mono); font-size: 12.5px; white-space: no
 .ring-cell { fill: var(--panel-2); stroke: var(--line-strong); stroke-width: 1.6; }
 .ring-cell.live { fill: var(--accent-soft); stroke: var(--accent); }
 .ring-cell.m-active { stroke: var(--amber); stroke-width: 2.2; fill: var(--amber-soft); }
-.ring-cell.m-cmp { stroke: var(--rose); stroke-width: 2.2; fill: var(--rose-soft); }
+.ring-cell.m-cmp { stroke: var(--violet); stroke-width: 2.2; fill: var(--violet-soft); }
 .ring-val { font-family: var(--mono); font-size: 13px; fill: var(--ink); text-anchor: middle; }
 .ring-idx { font-family: var(--mono); font-size: 10px; fill: var(--muted); text-anchor: middle; }
 .ring-head { font-family: var(--mono); font-size: 11px; font-weight: 700; fill: var(--rose); text-anchor: middle; }
 .ring-tail { font-family: var(--mono); font-size: 11px; font-weight: 700; fill: var(--violet); text-anchor: middle; }
 .var b::after { content: " ="; opacity: .55; }
+
+/* ---------- 構造体（record）パネル ---------- */
+.recrow { display: flex; flex-wrap: wrap; gap: 10px; }
+.rec { border: 1px solid var(--line-strong); border-radius: 10px; background: var(--panel-2); min-width: 104px; overflow: hidden; }
+.rec.m-new { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.rec.m-active { border-color: var(--amber); box-shadow: 0 0 0 3px var(--amber-soft); }
+.rec.m-dim { opacity: .5; }
+.rec-name { font: 600 11px/1.6 var(--mono); padding: 3px 9px; background: var(--line); color: var(--muted); }
+.rec-f { display: flex; justify-content: space-between; gap: 14px; padding: 4px 9px; border-top: 1px solid var(--line); font-family: var(--mono); font-size: 13px; }
+.rec-f .rk { color: var(--muted); }
+.rec-f .rv { color: var(--ink); font-weight: 600; }
+.rec-none { padding: 6px 9px; font-size: 11px; color: var(--muted); }
+
+/* ---------- 表（table）パネル ---------- */
+table.dtable { border-collapse: collapse; font-family: var(--mono); font-size: 13px; }
+table.dtable th { font: 600 10px/1.8 var(--body); color: var(--muted); text-align: left; padding: 2px 10px 4px; border-bottom: 1px solid var(--line-strong); }
+table.dtable td { padding: 5px 10px; border-bottom: 1px solid var(--line); }
+table.dtable td.icol { color: var(--muted); font-size: 11px; }
+table.dtable td.pcol { padding: 0 2px 0 0; text-align: right; }
+table.dtable tr.m-done td { background: var(--accent-soft); }
+table.dtable tr.m-active td { background: var(--amber-soft); }
+table.dtable tr.m-cmp td { background: var(--violet-soft); }
+table.dtable tr.m-swap td { background: var(--rose-soft); }
+
+/* ---------- 木（tree）パネル ---------- */
+.treebox { overflow-x: auto; padding: 2px 0; }
+.treesvg { max-width: 100%; height: auto; }
+.tedge { stroke: var(--line-strong); stroke-width: 1.4; }
+.tnode { fill: var(--panel-2); stroke: var(--line-strong); stroke-width: 1.6; }
+.tnode.m-new { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 2.2; }
+.tnode.m-active { fill: var(--amber-soft); stroke: var(--amber); stroke-width: 2.2; }
+.tnode.m-cmp { fill: var(--violet-soft); stroke: var(--violet); stroke-width: 2.2; }
+.tnode.m-done { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 2.4; }
+.tnode.m-dim { opacity: .55; }
+.tval { font-family: var(--mono); font-size: 12px; font-weight: 600; fill: var(--ink); text-anchor: middle; }
+.thgt { font-family: var(--mono); font-size: 9px; fill: var(--violet); }
+
+/* ---------- 演習問題 ---------- */
+.exlist { display: flex; flex-direction: column; gap: 16px; }
+.ex { border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; background: var(--panel-2); }
+.ex-q { font-size: 14.5px; line-height: 1.95; }
+.ex-no { display: inline-block; font: 700 11px/1 var(--mono); color: var(--accent); background: var(--accent-soft);
+  border-radius: 5px; padding: 4px 7px; margin-right: 9px; vertical-align: 2px; }
+.ex-btns { display: flex; gap: 8px; margin-top: 12px; }
+.btn.sm { padding: 5px 12px; font-size: 12px; }
+.btn.sm.on { background: var(--accent); color: #fff; border-color: var(--accent); }
+.ex-hint { margin-top: 12px; padding: 11px 14px; border-radius: 9px; background: var(--amber-soft);
+  border-left: 3px solid var(--amber); font-size: 13.5px; line-height: 1.95; }
+.ex-hint b { color: var(--amber); }
+.ex-ans { margin-top: 12px; }
+.ex-ans .code.sm { font-size: 12.5px; padding: 12px 14px; border-radius: 9px; border: 1px solid var(--line-strong);
+  background: var(--code-bg); overflow-x: auto; }
+.ex-note { margin-top: 10px; padding: 11px 14px; border-radius: 9px; background: var(--accent-soft);
+  border-left: 3px solid var(--accent); font-size: 13.5px; line-height: 1.95; }
+.ex-note b { color: var(--accent); }
+.reftext { margin: 14px 0 0; font-size: 13.5px; line-height: 2; color: var(--ink-soft); }

@@ -139,7 +139,9 @@
     Object.keys(ptrs).forEach(function (k) { const v = ptrs[k]; if (v != null) (byId[v] = byId[v] || []).push(k); });
     let h = '<div><div class="viz-title">' + esc(p.title || "") + "</div>";
     if (!nodes.length) {
-      h += '<div class="stack-note">' + esc(p.emptyText || "（空のリスト）") + "</div>";
+      const f0 = Object.keys(ptrs);
+      h += '<div class="stack-note">' + esc(p.emptyText || "（空のリスト）") +
+        (f0.length ? "　" + f0.map(function (k) { return esc(k) + " = " + (ptrs[k] == null ? "NULL / 不定" : esc(ptrs[k])); }).join("、") : "") + "</div>";
       return h + "</div>";
     }
     h += '<div class="listrow">';
@@ -151,10 +153,90 @@
       if (i < nodes.length - 1) h += '<div class="larrow">→</div>';
     });
     h += p.noNull ? "" : '<div class="larrow">→</div><div class="lnull">NULL</div>';
-    const free = Object.keys(ptrs).filter(function (k) { return ptrs[k] == null; });
     h += "</div>";
+    if (p.loose) {
+      h += '<div class="listrow" style="margin-top:8px"><div class="lnode' + (p.loose.mark ? " m-" + p.loose.mark : "") + '">' +
+        '<div class="lptr">' + Object.keys(ptrs).filter(function (k) { return ptrs[k] === p.loose.id; })
+          .map(function (nm) { return '<span class="ptr p-' + pcls(nm) + '">' + esc(nm) + "↓</span>"; }).join(" ") + "</div>" +
+        '<div class="lbox"><span class="lv">' + esc(p.loose.v) + '</span><span class="ln2">next</span></div></div>' +
+        '<div class="larrow">→</div><div class="lnull">NULL</div>' +
+        '<div class="stack-note" style="margin-left:10px">まだつながっていない</div></div>';
+    }
+    const free = Object.keys(ptrs).filter(function (k) { return ptrs[k] == null; });
     if (free.length) h += '<div class="stack-note" style="margin-top:6px">' + free.map(function (k) { return esc(k) + " = NULL"; }).join("、") + "</div>";
     return h + "</div>";
+  }
+
+  function panelRecord(p) {
+    const items = p.items || [];
+    let h = '<div><div class="viz-title">' + esc(p.title || "") + '</div><div class="recrow">';
+    items.forEach(function (it) {
+      h += '<div class="rec' + (it.mark ? " m-" + it.mark : "") + '"><div class="rec-name">' + esc(it.name) + "</div>";
+      if (!it.fields) h += '<div class="rec-none">（まだ実体なし）</div>';
+      else h += it.fields.map(function (f) {
+        return '<div class="rec-f"><span class="rk">' + esc(f[0]) + '</span><span class="rv">' + esc(f[1]) + "</span></div>";
+      }).join("");
+      h += "</div>";
+    });
+    return h + "</div></div>";
+  }
+
+  function panelTable(p) {
+    const cols = p.cols || [], rows = p.rows || [], marks = p.marks || {}, ptrs = p.ptrs || {};
+    const byIdx = {};
+    Object.keys(ptrs).forEach(function (k) { const v = ptrs[k]; if (typeof v === "number" && v >= 0) (byIdx[v] = byIdx[v] || []).push(k); });
+    let h = '<div><div class="viz-title">' + esc(p.title || "") + '</div><table class="dtable"><tr><th></th><th>#</th>' +
+      cols.map(function (c) { return "<th>" + esc(c) + "</th>"; }).join("") + "</tr>";
+    rows.forEach(function (r, i) {
+      const lab = (byIdx[i] || []).map(function (nm) { return '<span class="ptr p-' + pcls(nm) + '">' + esc(nm) + "→</span>"; }).join(" ");
+      h += '<tr class="' + (marks[i] ? "m-" + marks[i] : "") + '"><td class="pcol">' + lab + '</td><td class="icol">' + i + "</td>" +
+        r.map(function (v) { return "<td>" + esc(v) + "</td>"; }).join("") + "</tr>";
+    });
+    h += "</table>";
+    if (p.extra) h += '<div class="stack-note" style="margin-top:6px"><b>' + esc(p.extra.label) + "</b> = " + esc(p.extra.text) + "</div>";
+    return h + "</div>";
+  }
+
+  function panelTree(p) {
+    const nd = p.nodes || {}, root = p.root, marks = p.marks || {};
+    if (root === null || root === undefined || !nd[root]) {
+      return '<div><div class="viz-title">' + esc(p.title || "") + '</div><div class="stack-note">（まだ空の木）</div></div>';
+    }
+    const pos = {}; let ord = 0, maxD = 0;
+    (function go(id, d) {
+      if (id === null || id === undefined || !nd[id]) return;
+      go(nd[id].l, d + 1);
+      pos[id] = { x: ord++, y: d };
+      if (d > maxD) maxD = d;
+      go(nd[id].r, d + 1);
+    })(root, 0);
+    const GX = 52, GY = 56, PX = 10, PY = 14, NW = 40, NH = 26;
+    const W = Math.max(ord, 1) * GX + PX * 2, H = (maxD + 1) * GY + PY * 2;
+    function X(id) { return PX + pos[id].x * GX + GX / 2; }
+    function Y(id) { return PY + pos[id].y * GY + NH / 2; }
+    let edges = "", nodes = "";
+    Object.keys(pos).forEach(function (id) {
+      ["l", "r"].forEach(function (side) {
+        const c = nd[id][side];
+        if (c === null || c === undefined || !pos[c]) return;
+        edges += '<line class="tedge" x1="' + X(id).toFixed(1) + '" y1="' + (Y(id) + NH / 2).toFixed(1) +
+          '" x2="' + X(c).toFixed(1) + '" y2="' + (Y(c) - NH / 2).toFixed(1) + '"/>';
+      });
+    });
+    Object.keys(pos).forEach(function (id) {
+      const mk = marks[id] ? " m-" + marks[id] : "";
+      nodes += '<g><rect class="tnode' + mk + '" x="' + (X(id) - NW / 2).toFixed(1) + '" y="' + (Y(id) - NH / 2).toFixed(1) +
+        '" width="' + NW + '" height="' + NH + '" rx="7"/>' +
+        '<text class="tval" x="' + X(id).toFixed(1) + '" y="' + (Y(id) + 4).toFixed(1) + '">' + esc(nd[id].v) + "</text>";
+      if (p.showH && nd[id].h != null) {
+        nodes += '<text class="thgt" x="' + (X(id) + NW / 2 + 3).toFixed(1) + '" y="' + (Y(id) - NH / 2 + 7).toFixed(1) + '">h' + nd[id].h + "</text>";
+      }
+      nodes += "</g>";
+    });
+    return '<div><div class="viz-title">' + esc(p.title || "") + '</div><div class="treebox">' +
+      '<svg class="treesvg" viewBox="0 0 ' + W.toFixed(0) + " " + H.toFixed(0) + '" width="' + W.toFixed(0) + '" height="' + H.toFixed(0) +
+      '" role="img" aria-label="木の図">' + edges + nodes + "</svg></div>" +
+      (p.showH ? '<div class="stack-note" style="margin-top:4px">右肩の h は、その節点を根とする部分木の高さ。</div>' : "") + "</div>";
   }
 
   function panelCalls(p) {
@@ -172,6 +254,9 @@
       if (p.t === "queue") return panelQueue(p);
       if (p.t === "list") return panelList(p);
       if (p.t === "calls") return panelCalls(p);
+      if (p.t === "record") return panelRecord(p);
+      if (p.t === "table") return panelTable(p);
+      if (p.t === "tree") return panelTree(p);
       return "";
     }).join("");
   }
@@ -232,9 +317,12 @@
     return '<section class="card"><div class="card-head"><h2>データ構造の使い分け</h2></div><div class="card-body table-scroll">' +
       '<table class="ref"><tr><th>構造</th><th>得意なこと</th><th>苦手なこと</th><th>典型的な出番</th></tr>' +
       '<tr><td class="mono">配列</td><td>i 番目に一瞬で届く（O(1)）。メモリに詰まっていて速い</td><td>途中の挿入・削除が O(n)。長さを変えにくい</td><td>添字で引く表、ソート、行列</td></tr>' +
+      '<tr><td class="mono">構造体</td><td>関係するデータを 1 つにまとめ、対応がずれなくなる</td><td>代入も引数もコピーなので、大きいと費用がかかる</td><td>点、学生、日付、1 行のレコード</td></tr>' +
       '<tr><td class="mono">スタック</td><td>最後に入れたものを取り出す（O(1)）</td><td>途中や底は触れない</td><td>入れ子の対応、後置記法、再帰の巻き戻し、やり直し操作</td></tr>' +
       '<tr><td class="mono">キュー</td><td>入れた順に取り出す（O(1)）</td><td>途中や末尾は触れない</td><td>待ち行列、バッファ、幅優先探索</td></tr>' +
       '<tr><td class="mono">連結リスト</td><td>場所さえ分かれば挿入・削除が O(1)。長さが自由</td><td>i 番目に届くのに O(n)。ポインタのぶん重い</td><td>頻繁に出し入れする列、多倍長の桁、集合</td></tr>' +
+      '<tr><td class="mono">二分探索木</td><td>探索も挿入も削除も O(高さ)。中間順で昇順に取り出せる</td><td>偏ると高さが n になり O(n) に落ちる</td><td>出入りしながら探す集合、順序つき辞書</td></tr>' +
+      '<tr><td class="mono">平衡木（AVL）</td><td>高さが常に O(log n)。最悪でも速さが保証される</td><td>回転のぶん実装が複雑。定数倍はやや重い</td><td>実用的な順序つき辞書、範囲検索</td></tr>' +
       "</table></div></section>" +
 
       '<section class="card"><div class="card-head"><h2>ソートの使い分け</h2></div><div class="card-body table-scroll">' +
@@ -246,23 +334,37 @@
       '<tr><td class="mono">マージソート</td><td>O(n log n)</td><td>O(n log n)</td><td>O(n)</td><td>○</td><td>入力に左右されない。連結リストとも相性がよい</td></tr>' +
       "</table></div></section>" +
 
+      '<section class="card"><div class="card-head"><h2>探索の使い分け</h2></div><div class="card-body table-scroll">' +
+      '<table class="ref"><tr><th>方法</th><th>前提</th><th>1 回の探索</th><th>要素の追加</th><th>ひとこと</th></tr>' +
+      '<tr><td class="mono">線形探索</td><td>なし</td><td>O(n)</td><td>O(1)</td><td>並んでいないなら、これしかない。短い配列ならむしろ速い</td></tr>' +
+      '<tr><td class="mono">二分探索</td><td>整列済みの配列</td><td>O(log n)</td><td>O(n)</td><td>探すのは速いが、途中に入れるとずらしが要る</td></tr>' +
+      '<tr><td class="mono">下限探索</td><td>整列済みの配列</td><td>O(log n)</td><td>O(n)</td><td>挿入位置・個数・存在判定が 1 本で済む。実戦ではこちら</td></tr>' +
+      '<tr><td class="mono">二分探索木</td><td>なし</td><td>O(高さ)</td><td>O(高さ)</td><td>出し入れしながら探せる。ただし偏りに注意</td></tr>' +
+      '<tr><td class="mono">平衡木</td><td>なし</td><td>O(log n)</td><td>O(log n)</td><td>どちらも速いまま。迷ったらこれ（実用の標準）</td></tr>' +
+      "</table>" +
+      '<p class="reftext"><b>選び方のひとこと</b>：一度作ったら探すだけなら「整列 + 二分探索」。作りながら探すなら木。' +
+      "順序がどうでもよくて等しいものだけ探すなら、ハッシュ表（この教材では扱っていないが、平均 O(1)）という選択肢もある。</p>" +
+      "</div></section>" +
+
       '<section class="card"><div class="card-head"><h2>つまずいたときの手順</h2></div><div class="card-body">' +
       '<ol class="challenge">' +
-      "<li>要素 3 個で手で動かす。配列なら箱を 3 つ、リストなら矢印を 3 本、紙に描く。</li>" +
+      "<li>要素 3 個で手で動かす。配列なら箱を 3 つ、リストなら矢印を 3 本、木なら節点を 3 つ、紙に描く。</li>" +
       "<li>境界を疑う。n = 0、n = 1、先頭、末尾、同じ値が並ぶ場合。バグの大半はここにいる。</li>" +
       "<li>ループの不変条件を言葉にする。「ここまでで i 個は整列済み」と言えなければ、まだ理解していない。</li>" +
-      "<li>つなぎ変えは「消える情報を先に控える」。リストで迷ったらこれを唱える。</li>" +
+      "<li>つなぎ変えは「消える情報を先に控える」。リストでも木の回転でも迷ったらこれを唱える。</li>" +
       "<li>printf を 1 行入れる。変数を毎回出すだけで、頭で追うより早く原因が見つかる。</li>" +
       "</ol></div></section>" +
 
-      '<section class="card"><div class="card-head"><h2>次にやると力がつく課題</h2></div><div class="card-body">' +
+      '<section class="card"><div class="card-head"><h2>次にやると力がつく課題</h2>' +
+      '<span class="hint">各レッスンの演習をひととおり解いたあとに</span></div><div class="card-body">' +
       '<ol class="challenge">' +
       "<li>スタックを<b>連結リストで</b>作り直す。push は先頭への cons、pop は先頭を外して free。配列版と比べると、同じ道具でも実装は 1 つではないと分かる。</li>" +
       "<li>キューを<b>連結リストで</b>作る。末尾を指すポインタをもう 1 本持つのがコツ。</li>" +
-      "<li>バブルソートに「交換が 0 回なら打ち切る」判定を足し、整列済みの入力で比較回数が減ることを確かめる。</li>" +
       "<li>連結リストを<b>マージソート</b>で整列する。配列と違って分割は長さを数えず、ポインタを 1 つ飛ばし／2 つ飛ばしで進めて行う。</li>" +
-      "<li>二分探索を使って「key 以上で最小の要素」を探す（下限探索）。等しいものが無いときにどこを返すか、自分で決めて書いてみる。</li>" +
-      "<li>括弧チェックを拡張し、<b>何文字目で</b>失敗したかを報告させる。スタックに文字だけでなく位置も積むと書ける。</li>" +
+      "<li>二分探索木の<b>削除</b>を書く。子が 0 個・1 個・2 個の 3 通りに分かれ、2 個のときは右部分木の最小値を持ってくる。</li>" +
+      "<li>AVL 木に<b>削除</b>を足す。挿入と違い、戻りながら複数回の回転が必要になることがある。</li>" +
+      "<li><b>優先度つきキュー（二分ヒープ）</b>を配列で作る。親は i/2、子は 2i と 2i+1。木を配列で表す発想を知ると世界が広がる。</li>" +
+      "<li>学生の構造体配列を読み込み、<b>規準を切り替えて</b>（点数順・名前順・学籍番号順）並べ替えるプログラムを書く。授業の規準 X / Y / D と同じ設計にすること。</li>" +
       "</ol></div></section>";
   }
 
@@ -322,6 +424,21 @@
         "</div></div></section>";
     }
 
+    if (lesson.exercises && lesson.exercises.length) {
+      h += '<section class="card"><div class="card-head"><h2>演習問題</h2>' +
+        '<span class="hint">手を動かすのがいちばん効きます。まず自分で書いてから答えを開いてください</span></div>' +
+        '<div class="card-body"><div class="exlist">' +
+        lesson.exercises.map(function (x, xi) {
+          return '<div class="ex" data-xi="' + xi + '">' +
+            '<div class="ex-q"><span class="ex-no">演習 ' + (xi + 1) + "</span>" + x.q + "</div>" +
+            '<div class="ex-btns"><button class="btn sm" data-act="hint">ヒント</button>' +
+            '<button class="btn sm" data-act="ans">解答例</button></div>' +
+            '<div class="ex-hint" hidden><b>ヒント　</b>' + x.hint + "</div>" +
+            '<div class="ex-ans" hidden><pre class="code sm">' + renderCode(x.answer) + "</pre>" +
+            '<div class="ex-note"><b>解説　</b>' + x.note + "</div></div></div>";
+        }).join("") + "</div></div></section>";
+    }
+
     if (lesson.quiz && lesson.quiz.length) {
       h += '<section class="card"><div class="card-head"><h2>理解を確かめる</h2></div><div class="card-body"><div class="quiz">' +
         lesson.quiz.map(function (q, qi) {
@@ -360,6 +477,17 @@
         delete state.inputs[lesson.id]; save(); renderLesson();
       });
     }
+
+    el.querySelectorAll(".ex").forEach(function (xel) {
+      xel.querySelectorAll(".ex-btns .btn").forEach(function (b) {
+        b.addEventListener("click", function () {
+          const box = xel.querySelector(b.dataset.act === "hint" ? ".ex-hint" : ".ex-ans");
+          box.hidden = !box.hidden;
+          b.classList.toggle("on", !box.hidden);
+          b.textContent = (b.dataset.act === "hint" ? "ヒント" : "解答例") + (box.hidden ? "" : " を隠す");
+        });
+      });
+    });
 
     el.querySelectorAll(".q").forEach(function (qel) {
       const qi = Number(qel.dataset.qi);
